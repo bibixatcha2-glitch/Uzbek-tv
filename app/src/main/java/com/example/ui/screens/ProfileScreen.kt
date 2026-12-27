@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.SubscriptionTier
 import com.example.data.model.UserAccount
 import com.example.data.model.WalletTransaction
+import com.example.ui.components.RealPaymentGatewayCard
 import com.example.ui.theme.CinemaCrimson
 import com.example.ui.theme.CinemaGold
 import com.example.ui.theme.LiveTeal
@@ -166,7 +167,12 @@ fun ProfileScreen(
                 UserIdentityCard(user = user, onLogout = onLogout)
             }
 
-            // Virtual Wallet & Linked Card
+            // Real Payment Gateway (Payme / Click Hosted Checkout)
+            item(key = "real_payment_card") {
+                RealPaymentGatewayCard(username = user.username)
+            }
+
+            // Local Test Wallet & Linked Card
             item(key = "wallet_card") {
                 WalletAndCardSection(
                     user = user,
@@ -251,7 +257,7 @@ fun ProfileScreen(
                     border = BorderStroke(0.5.dp, ObsidianOutline),
                 ) {
                     Text(
-                        text = "Eslatma: Ilova ichidagi karta ulash va balans to‘ldirish virtual / sinov rejimida ishlaydi. Haqiqiy bank mablag‘lari yechilmaydi va to‘liq karta raqami yoki CVV saqlanmaydi.",
+                        text = "Eslatma: Haqiqiy to‘lovlar faqat Payme / Click rasmiy kassasi va server tekshiruvi orqali amalga oshiriladi (karta raqami yoki CVV ilovada saqlanmaydi). Yuqoridagi «Sinov hamyoni» esa hozircha faqat ichki test uchun xizmat qiladi.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextMuted,
                         modifier = Modifier.padding(14.dp),
@@ -564,7 +570,7 @@ private fun WalletAndCardSection(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, tint = CinemaGold, modifier = Modifier.size(18.dp))
-                        Text("Virtual balans", style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                        Text("Sinov hamyoni (test)", style = MaterialTheme.typography.labelLarge, color = TextSecondary)
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(

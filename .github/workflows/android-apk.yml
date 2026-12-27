@@ -54,6 +54,10 @@ jobs:
           fi
 
       - name: Build Debug APK
+        env:
+          PAYME_MERCHANT_ID: ${{ secrets.PAYME_MERCHANT_ID }}
+          CLICK_SERVICE_ID: ${{ secrets.CLICK_SERVICE_ID }}
+          CLICK_MERCHANT_ID: ${{ secrets.CLICK_MERCHANT_ID }}
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Copy versioned APK

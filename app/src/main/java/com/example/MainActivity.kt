@@ -67,6 +67,7 @@ import com.example.ui.components.AddPlaylistDialog
 import com.example.ui.components.DirectStreamDialog
 import com.example.ui.components.LinkCardDialog
 import com.example.ui.components.LiquidGlassBottomDock
+import com.example.ui.components.OfficialWebBrowserOverlay
 import com.example.ui.components.OscarMovieSheet
 import com.example.ui.components.StreamDetailSheet
 import com.example.ui.components.TopUpBalanceDialog
@@ -157,6 +158,7 @@ private fun UzStreamAppRoot(
     val allCatalogItems by vm.allCatalogItems.collectAsStateWithLifecycle()
 
     var selectedOscarMovie by remember { mutableStateOf<OscarMovieEntry?>(null) }
+    var officialWebTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val profileUiState by profileVm.uiState.collectAsStateWithLifecycle()
     val activeUser by profileVm.activeUser.collectAsStateWithLifecycle()
@@ -253,6 +255,7 @@ private fun UzStreamAppRoot(
                                 onSelectOscarMovie = { selectedOscarMovie = it },
                                 onToggleFavorite = vm::toggleFavorite,
                                 onAddSetantaUrl = { title -> vm.setDirectStreamDialogVisible(true, title) },
+                                onOpenOfficialUrl = { title, url -> officialWebTarget = title to url },
                                 onOpenSearch = vm::openSearch,
                                 onRefresh = vm::refreshChannels,
                                 onSeeAllLive = { vm.selectTab(MainTab.LIVE_TV) },
@@ -271,6 +274,7 @@ private fun UzStreamAppRoot(
                                 onPlayItem = vm::playItem,
                                 onToggleFavorite = vm::toggleFavorite,
                                 onAddSetantaUrl = { title -> vm.setDirectStreamDialogVisible(true, title) },
+                                onOpenOfficialUrl = { title, url -> officialWebTarget = title to url },
                                 onRefresh = vm::refreshChannels,
                                 onOpenSearch = vm::openSearch,
                                 onOpenAddPlaylist = { vm.setAddPlaylistDialogVisible(true) },
@@ -423,6 +427,15 @@ private fun UzStreamAppRoot(
                 movie = oscar,
                 onDismiss = { selectedOscarMovie = null },
                 onAddDirectUrl = { title -> vm.setDirectStreamDialogVisible(true, title) },
+            )
+        }
+
+        val webTarget = officialWebTarget
+        if (webTarget != null) {
+            OfficialWebBrowserOverlay(
+                title = webTarget.first,
+                initialUrl = webTarget.second,
+                onClose = { officialWebTarget = null },
             )
         }
     }

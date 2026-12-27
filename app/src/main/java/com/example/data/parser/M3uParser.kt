@@ -24,6 +24,8 @@ object M3uParser {
         var pendingCountry: String? = null
         var pendingLanguage: String? = null
         var pendingTvgId: String? = null
+        var pendingUserAgent: String? = null
+        var pendingReferrer: String? = null
 
         val lines = rawContent.lineSequence()
         for (rawLine in lines) {
@@ -51,6 +53,20 @@ object M3uParser {
                 pendingCountry = attrs["tvg-country"]?.takeIf { it.isNotBlank() }
                 pendingLanguage = attrs["tvg-language"]?.takeIf { it.isNotBlank() }
                 pendingTvgId = attrs["tvg-id"]?.takeIf { it.isNotBlank() }
+                continue
+            }
+
+            if (line.startsWith("#EXTVLCOPT:", ignoreCase = true)) {
+                val opt = line.substringAfter(':').trim()
+                when {
+                    opt.startsWith("http-user-agent=", ignoreCase = true) -> {
+                        pendingUserAgent = opt.substringAfter('=').trim().takeIf { it.isNotBlank() }
+                    }
+                    opt.startsWith("http-referrer=", ignoreCase = true) ||
+                        opt.startsWith("http-referer=", ignoreCase = true) -> {
+                        pendingReferrer = opt.substringAfter('=').trim().takeIf { it.isNotBlank() }
+                    }
+                }
                 continue
             }
 
@@ -112,6 +128,8 @@ object M3uParser {
                         playlistName = playlistName,
                         isLive = mediaType == MediaType.LIVE_TV,
                         isPinnedSports = isSetanta || isFamous,
+                        userAgent = pendingUserAgent,
+                        referrer = pendingReferrer,
                     )
                 )
 
@@ -121,6 +139,8 @@ object M3uParser {
                 pendingCountry = null
                 pendingLanguage = null
                 pendingTvgId = null
+                pendingUserAgent = null
+                pendingReferrer = null
 
                 if (items.size >= maxItems) break
             }
@@ -156,6 +176,9 @@ object M3uParser {
             raw.contains("uzbek", ignoreCase = true) || raw.contains("o‘zbekiston", ignoreCase = true) -> "O‘zbekiston"
             raw.contains("o‘zbekcha", ignoreCase = true) -> "O‘zbekcha"
             raw.contains("rossiya", ignoreCase = true) || raw.contains("russia", ignoreCase = true) -> "Rossiya"
+            raw.contains("turkiya", ignoreCase = true) || raw.contains("turkey", ignoreCase = true) -> "Turkiya"
+            raw.contains("qozog", ignoreCase = true) || raw.contains("kazakh", ignoreCase = true) -> "Qozog‘iston"
+            raw.contains("koreya", ignoreCase = true) || raw.contains("korea", ignoreCase = true) -> "Koreya"
             raw.contains("custom", ignoreCase = true) || raw.contains("shaxsiy", ignoreCase = true) -> "Shaxsiy"
             else -> "Umumiy"
         }

@@ -94,6 +94,7 @@ fun HomeScreen(
     onSelectOscarMovie: (OscarMovieEntry) -> Unit,
     onToggleFavorite: (StreamItem) -> Unit,
     onAddSetantaUrl: (String) -> Unit,
+    onOpenOfficialUrl: (String, String) -> Unit,
     onOpenSearch: () -> Unit,
     onRefresh: () -> Unit,
     onSeeAllLive: () -> Unit,
@@ -359,6 +360,7 @@ fun HomeScreen(
                 matchedSetantaChannels = setantaChannels,
                 onPlayStream = onPlayItem,
                 onAddSetantaUrl = onAddSetantaUrl,
+                onOpenOfficialUrl = onOpenOfficialUrl,
             )
         }
 
@@ -375,6 +377,7 @@ fun HomeScreen(
                 matchedStreams = brandChannelMatches,
                 onPlayStream = onPlayItem,
                 onAddChannelUrl = onAddSetantaUrl,
+                onOpenOfficialUrl = onOpenOfficialUrl,
             )
         }
 

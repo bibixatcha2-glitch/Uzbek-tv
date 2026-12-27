@@ -50,9 +50,9 @@ fun SetantaSportsSpotlight(
     matchedSetantaChannels: List<StreamItem>,
     onPlayStream: (StreamItem) -> Unit,
     onAddSetantaUrl: (channelTitle: String) -> Unit,
+    onOpenOfficialUrl: (title: String, url: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val setanta1 = matchedSetantaChannels.firstOrNull {
         it.title.contains("1", ignoreCase = true)
     }
@@ -79,8 +79,7 @@ fun SetantaSportsSpotlight(
                 onPlay = { setanta1?.let(onPlayStream) },
                 onAddUrl = { onAddSetantaUrl("Setanta Sports 1") },
                 onOpenOfficial = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(DefaultCatalog.SETANTA_OFFICIAL_URL))
-                    runCatching { context.startActivity(intent) }
+                    onOpenOfficialUrl("Setanta Sports 1", DefaultCatalog.SETANTA_OFFICIAL_URL)
                 },
                 modifier = Modifier.weight(1f),
             )
@@ -92,8 +91,7 @@ fun SetantaSportsSpotlight(
                 onPlay = { setanta2?.let(onPlayStream) },
                 onAddUrl = { onAddSetantaUrl("Setanta Sports 2") },
                 onOpenOfficial = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(DefaultCatalog.TVCOM_OFFICIAL_URL))
-                    runCatching { context.startActivity(intent) }
+                    onOpenOfficialUrl("Setanta Sports 2 • TVCOM", DefaultCatalog.TVCOM_OFFICIAL_URL)
                 },
                 modifier = Modifier.weight(1f),
             )

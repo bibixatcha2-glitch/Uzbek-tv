@@ -75,6 +75,7 @@ fun LiveTvScreen(
     onPlayItem: (StreamItem) -> Unit,
     onToggleFavorite: (StreamItem) -> Unit,
     onAddSetantaUrl: (String) -> Unit,
+    onOpenOfficialUrl: (String, String) -> Unit,
     onRefresh: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenAddPlaylist: () -> Unit,
@@ -270,6 +271,7 @@ fun LiveTvScreen(
                             matchedSetantaChannels = setantaChannels,
                             onPlayStream = onPlayItem,
                             onAddSetantaUrl = onAddSetantaUrl,
+                            onOpenOfficialUrl = onOpenOfficialUrl,
                             modifier = Modifier.padding(horizontal = 0.dp),
                         )
                     }
@@ -287,6 +289,7 @@ fun LiveTvScreen(
                                 matchedStreams = brandChannelMatches,
                                 onPlayStream = onPlayItem,
                                 onAddChannelUrl = onAddSetantaUrl,
+                                onOpenOfficialUrl = onOpenOfficialUrl,
                                 modifier = Modifier.padding(horizontal = 0.dp),
                             )
                         }

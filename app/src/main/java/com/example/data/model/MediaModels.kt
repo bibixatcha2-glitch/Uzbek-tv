@@ -36,6 +36,8 @@ data class StreamItem(
     val playlistName: String = "",
     val isLive: Boolean = mediaType == MediaType.LIVE_TV,
     val isPinnedSports: Boolean = false,
+    val userAgent: String? = null,
+    val referrer: String? = null,
 )
 
 @Immutable

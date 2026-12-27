@@ -16,8 +16,17 @@ android {
     applicationId = "com.aistudio.uzstream.qvxkrm"
     minSdk = 24
     targetSdk = 37
-    versionCode = 2
-    versionName = "1.1"
+    versionCode = 4
+    versionName = "1.2"
+
+    val paymeMerchantId = (System.getenv("PAYME_MERCHANT_ID") ?: "").replace("\"", "")
+    val clickServiceId = (System.getenv("CLICK_SERVICE_ID") ?: "").replace("\"", "")
+    val clickMerchantId = (System.getenv("CLICK_MERCHANT_ID") ?: "").replace("\"", "")
+    val uzsPerUsd = (System.getenv("PAYMENT_UZS_PER_USD") ?: "12800").toLongOrNull() ?: 12800L
+    buildConfigField("String", "PAYME_MERCHANT_ID", "\"$paymeMerchantId\"")
+    buildConfigField("String", "CLICK_SERVICE_ID", "\"$clickServiceId\"")
+    buildConfigField("String", "CLICK_MERCHANT_ID", "\"$clickMerchantId\"")
+    buildConfigField("long", "PAYMENT_UZS_PER_USD", "${uzsPerUsd}L")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

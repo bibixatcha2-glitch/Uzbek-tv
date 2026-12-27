@@ -12,6 +12,7 @@ data class FeaturedBrandChannel(
     val subtitle: String,
     val accentHex: Long,
     val isPaidPlatform: Boolean = false,
+    val packageNames: List<String> = emptyList(),
 )
 
 @Immutable
@@ -39,6 +40,7 @@ object FeaturedGlobalCatalog {
             subtitle = "APL • La Liga • F1 • UFC",
             accentHex = 0xFFF5B731,
             isPaidPlatform = true,
+            packageNames = listOf("com.setantasports.app"),
         ),
         FeaturedBrandChannel(
             id = "brand_russia_1",
@@ -121,9 +123,10 @@ object FeaturedGlobalCatalog {
             categoryLabel = "Platforma",
             keywords = listOf("hbo max", "hbo"),
             officialUrl = "https://www.max.com",
-            subtitle = "Seriallar va premyera kinolar",
+            subtitle = "Rasmiy ilova / veb • Premyera",
             accentHex = 0xFF8B5CF6,
             isPaidPlatform = true,
+            packageNames = listOf("com.wbd.stream", "com.hbo.hbonow"),
         ),
         FeaturedBrandChannel(
             id = "brand_netflix",
@@ -131,9 +134,10 @@ object FeaturedGlobalCatalog {
             categoryLabel = "Platforma",
             keywords = listOf("netflix"),
             officialUrl = "https://www.netflix.com",
-            subtitle = "Mashhur kino va seriallar",
+            subtitle = "Rasmiy ilova / veb • Kino & serial",
             accentHex = 0xFFE50914,
             isPaidPlatform = true,
+            packageNames = listOf("com.netflix.mediaclient"),
         ),
     )
 

@@ -101,6 +101,7 @@ class UzStreamRepository(
                             source.url.endsWith("/index.m3u") -> 2500
                             source.categoryHint == "O‘zbekiston" || source.categoryHint == "O‘zbekcha" -> 500
                             source.categoryHint == "Rossiya" -> 600
+                            source.categoryHint in setOf("Turkiya", "Qozog‘iston", "Koreya") -> 400
                             source.url.endsWith("/uk.m3u") || source.url.endsWith("/us.m3u") -> 500
                             source.categoryHint == "Sport" -> 400
                             !source.isBuiltIn -> 1500
@@ -109,7 +110,7 @@ class UzStreamRepository(
                         val result = runCatching {
                             val req = Request.Builder()
                                 .url(source.url)
-                                .header("User-Agent", "UzStream/1.1 (Android IPTV Player)")
+                                .header("User-Agent", "UzStream/1.2 (Android IPTV Player)")
                                 .build()
                             httpClient.newCall(req).execute().use { response ->
                                 if (!response.isSuccessful) {
@@ -119,6 +120,9 @@ class UzStreamRepository(
                                 val defaultCountry = when {
                                     source.categoryHint == "O‘zbekiston" -> "UZ"
                                     source.categoryHint == "Rossiya" -> "RU"
+                                    source.categoryHint == "Turkiya" -> "TR"
+                                    source.categoryHint == "Qozog‘iston" -> "KZ"
+                                    source.categoryHint == "Koreya" -> "KR"
                                     source.url.endsWith("/uk.m3u") -> "GB"
                                     source.url.endsWith("/us.m3u") -> "US"
                                     else -> ""

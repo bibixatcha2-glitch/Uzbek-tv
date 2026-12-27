@@ -52,6 +52,7 @@ fun PopularGlobalBrandsRow(
     matchedStreams: Map<String, StreamItem>,
     onPlayStream: (StreamItem) -> Unit,
     onAddChannelUrl: (channelTitle: String) -> Unit,
+    onOpenOfficialUrl: (title: String, url: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -76,8 +77,15 @@ fun PopularGlobalBrandsRow(
                 onPlay = { liveStream?.let(onPlayStream) },
                 onAddUrl = { onAddChannelUrl(brand.name) },
                 onOpenOfficial = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(brand.officialUrl))
-                    runCatching { context.startActivity(intent) }
+                    val launchIntent = brand.packageNames.firstNotNullOfOrNull { pkg ->
+                        context.packageManager.getLaunchIntentForPackage(pkg)
+                    }
+                    if (launchIntent != null) {
+                        val started = runCatching { context.startActivity(launchIntent) }.isSuccess
+                        if (!started) onOpenOfficialUrl(brand.name, brand.officialUrl)
+                    } else {
+                        onOpenOfficialUrl(brand.name, brand.officialUrl)
+                    }
                 },
             )
         }

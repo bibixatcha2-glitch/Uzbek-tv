@@ -100,13 +100,16 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import java.net.URI
 import com.example.R
 import com.example.data.model.StreamItem
 import com.example.ui.components.LivePulseBadge
@@ -155,6 +158,8 @@ fun VideoPlayerScreen(
     var isMuted by remember { mutableStateOf(false) }
     var hasError by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var errorReasonUz by remember { mutableStateOf<String?>(null) }
+    var retryStage by remember(item.id) { mutableIntStateOf(0) }
     var usingFallback by remember(item.id) { mutableStateOf(false) }
     var durationMs by remember { mutableLongStateOf(0L) }
     var resizeMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
@@ -183,12 +188,6 @@ fun VideoPlayerScreen(
     }
 
     val exoPlayer = remember(context) {
-        val dataSourceFactory = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000)
-            .setUserAgent("UzStream/1.0 (Android ExoPlayer)")
-
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
                 /* minBufferMs = */ 20_000,
@@ -212,7 +211,6 @@ fun VideoPlayerScreen(
         ExoPlayer.Builder(context, renderersFactory)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
             .build()
@@ -229,16 +227,55 @@ fun VideoPlayerScreen(
         trackSelector.parameters = builder.build()
     }
 
-    LaunchedEffect(activeUrl, item.id) {
+    LaunchedEffect(activeUrl, item.id, retryStage) {
         hasError = false
         errorMessage = null
+        errorReasonUz = null
         isBuffering = true
-        val builder = MediaItem.Builder().setUri(activeUrl)
-        if (activeUrl.contains(".m3u8", ignoreCase = true) || activeUrl.contains(".ism/.m3u8", ignoreCase = true)) {
-            builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+
+        val userAgent = when {
+            retryStage == 0 && !item.userAgent.isNullOrBlank() -> item.userAgent
+            retryStage == 0 -> CHROME_MOBILE_UA
+            else -> VLC_UA
         }
-        exoPlayer.setMediaItem(builder.build())
-        if (!item.isLive && !usingFallback && startPositionMs > 0L) {
+        val refererHeader = when {
+            !item.referrer.isNullOrBlank() -> item.referrer
+            retryStage >= 1 -> originFromUrl(activeUrl)
+            else -> null
+        }
+
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(12_000)
+            .setReadTimeoutMs(18_000)
+            .setUserAgent(userAgent)
+        if (!refererHeader.isNullOrBlank()) {
+            httpFactory.setDefaultRequestProperties(
+                mapOf(
+                    "Referer" to refererHeader,
+                    "Origin" to refererHeader.trimEnd('/'),
+                )
+            )
+        }
+
+        val mediaItemBuilder = MediaItem.Builder().setUri(activeUrl)
+        val isHls = activeUrl.contains(".m3u8", ignoreCase = true) ||
+            activeUrl.contains(".ism/.m3u8", ignoreCase = true) ||
+            activeUrl.contains("m3u8", ignoreCase = true)
+        if (isHls) {
+            mediaItemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        }
+        val mediaItem = mediaItemBuilder.build()
+        val mediaSource = if (isHls) {
+            HlsMediaSource.Factory(httpFactory)
+                .setAllowChunklessPreparation(true)
+                .createMediaSource(mediaItem)
+        } else {
+            DefaultMediaSourceFactory(httpFactory).createMediaSource(mediaItem)
+        }
+
+        exoPlayer.setMediaSource(mediaSource)
+        if (!item.isLive && !usingFallback && startPositionMs > 0L && retryStage == 0) {
             exoPlayer.seekTo(startPositionMs)
         }
         exoPlayer.playbackParameters = exoPlayer.playbackParameters.withSpeed(playbackSpeed)
@@ -273,9 +310,32 @@ fun VideoPlayerScreen(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                val httpCode = findHttpStatusCode(error)
+                val isHttpBlock = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+
+                // Smart automatic retry with VLC User-Agent + Origin Referer before surfacing error
+                if (isHttpBlock && retryStage == 0 && (httpCode == null || httpCode in listOf(403, 406, 400, 429))) {
+                    retryStage = 1
+                    return
+                }
+                // Automatic fallback stream switch if available
+                if (!item.fallbackUrl.isNullOrBlank() && !usingFallback) {
+                    usingFallback = true
+                    retryStage = 0
+                    return
+                }
+
                 hasError = true
                 isBuffering = false
-                errorMessage = error.errorCodeName
+                errorMessage = if (httpCode != null) "${error.errorCodeName} (HTTP $httpCode)" else error.errorCodeName
+                errorReasonUz = when (httpCode) {
+                    401 -> "Ushbu kanal pullik avtorizatsiya talab qiladi."
+                    403 -> "Server kirishni chekladi (geo-blok yoki vaqtinchalik himoya)."
+                    404 -> "Kanal oqim manzili eskirgan yoki serverdan o‘chirilgan."
+                    451 -> "Bu kanal hududingizda cheklangan."
+                    in 500..599 -> "Kanal serveri vaqtincha nosoz."
+                    else -> null
+                }
             }
         }
         exoPlayer.addListener(listener)
@@ -419,7 +479,7 @@ fun VideoPlayerScreen(
                             color = Color.White,
                         )
                         Text(
-                            text = stringResource(R.string.player_error_desc),
+                            text = errorReasonUz ?: stringResource(R.string.player_error_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary,
                         )
@@ -436,8 +496,7 @@ fun VideoPlayerScreen(
                                 onClick = {
                                     hasError = false
                                     isBuffering = true
-                                    exoPlayer.prepare()
-                                    exoPlayer.playWhenReady = true
+                                    retryStage = if (retryStage == 0) 1 else 0
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = CinemaCrimson),
                                 modifier = Modifier.height(48.dp),
@@ -446,7 +505,15 @@ fun VideoPlayerScreen(
                                 Spacer(Modifier.width(4.dp))
                                 Text(stringResource(R.string.player_retry))
                             }
-                            if (!item.fallbackUrl.isNullOrBlank() && !usingFallback) {
+                            if (queueItems.isNotEmpty()) {
+                                OutlinedButton(
+                                    onClick = { onSelectStream(queueItems.first()) },
+                                    border = BorderStroke(1.dp, UzTurquoise),
+                                    modifier = Modifier.height(48.dp),
+                                ) {
+                                    Text("Keyingi kanal", color = UzTurquoise)
+                                }
+                            } else if (!item.fallbackUrl.isNullOrBlank() && !usingFallback) {
                                 OutlinedButton(
                                     onClick = { usingFallback = true },
                                     border = BorderStroke(1.dp, UzTurquoise),
@@ -911,4 +978,28 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+private const val CHROME_MOBILE_UA =
+    "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+private const val VLC_UA = "VLC/3.0.20 LibVLC/3.0.20"
+
+private fun originFromUrl(url: String): String? = runCatching {
+    val uri = URI(url)
+    val scheme = uri.scheme ?: return null
+    val host = uri.host ?: return null
+    "$scheme://$host/"
+}.getOrNull()
+
+private fun findHttpStatusCode(error: Throwable?): Int? {
+    var cursor: Throwable? = error
+    var depth = 0
+    while (cursor != null && depth < 6) {
+        if (cursor is HttpDataSource.InvalidResponseCodeException) {
+            return cursor.responseCode
+        }
+        cursor = cursor.cause
+        depth++
+    }
+    return null
 }

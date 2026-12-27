@@ -14,6 +14,6 @@
 - **Profile, Virtual Wallet & Subscriptions**: Local registration/login, masked virtual card linking, virtual balance top-up, **Start ($1) / Pro ($5) / Premium ($10)** plans, and promo codes.
 
 ## Direct Download from GitHub
-Every push to `main` (or `v*` tag) triggers `.github/workflows/android-apk.yml`, which builds `UzStream-v1.1.apk` and attaches it under:
-- **Releases -> `UzStream v1.1` (and `latest-apk`)**
-- **Actions -> Build UzStream APK -> Artifacts (`UzStream-v1.1-apk`)**
+Every push to `main` (or `v*` tag) triggers `.github/workflows/android-apk.yml`, which builds `UzStream-v1.2.apk` and attaches it under:
+- **Releases -> `UzStream v1.2` (and `latest-apk`)**
+- **Actions -> Build UzStream APK -> Artifacts (`UzStream-v1.2-apk`)**
