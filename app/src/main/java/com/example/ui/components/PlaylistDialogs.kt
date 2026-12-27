@@ -142,8 +142,8 @@ fun DirectStreamDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = if (initialTitle.contains("Setanta", ignoreCase = true)) {
-                        "Setanta Sports pullik rasmiy kanal. Agar sizda qonuniy IPTV provayderingizning .m3u8 havolasi bo‘lsa, uni shu yerga qo‘ying va saqlang."
+                    text = if (initialTitle.isNotBlank()) {
+                        "$initialTitle uchun qonuniy .m3u8 (HLS) yoki .mp4 havolangizni kiriting — u saqlanadi va to‘g‘ridan-to‘g‘ri HD sifatda ochiladi."
                     } else {
                         "To‘g‘ridan-to‘g‘ri .m3u8 (HLS) yoki .mp4 havolasini kiriting va darhol tomosha qiling."
                     },

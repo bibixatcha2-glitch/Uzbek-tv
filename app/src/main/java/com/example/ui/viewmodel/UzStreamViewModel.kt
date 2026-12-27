@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.catalog.DefaultCatalog
+import com.example.data.catalog.FeaturedGlobalCatalog
 import com.example.data.model.MainTab
 import com.example.data.model.MediaType
 import com.example.data.model.PlaylistSource
@@ -96,6 +97,7 @@ class UzStreamViewModel(
                 "O‘zbekiston",
                 "O‘zbekcha",
                 "Sport",
+                "Rossiya",
                 "Yangiliklar",
                 "Kinolar",
                 "Ko‘ngilochar",
@@ -112,16 +114,33 @@ class UzStreamViewModel(
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
-            listOf("Barchasi", "O‘zbekiston", "O‘zbekcha", "Sport", "Yangiliklar", "Kinolar"),
+            listOf("Barchasi", "O‘zbekiston", "O‘zbekcha", "Sport", "Rossiya", "Yangiliklar", "Kinolar"),
         )
 
     val setantaChannels: StateFlow<List<StreamItem>> = combine(_liveChannels, favorites) { channels, favs ->
         (channels + favs)
-            .filter { it.isPinnedSports || it.title.contains("setanta", ignoreCase = true) }
+            .filter { it.title.contains("setanta", ignoreCase = true) }
             .distinctBy { it.streamUrl }
     }
         .flowOn(kotlinx.coroutines.Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val brandChannelMatches: StateFlow<Map<String, StreamItem>> = combine(_liveChannels, favorites) { channels, favs ->
+        val pool = (favs + channels)
+        buildMap {
+            FeaturedGlobalCatalog.requestedChannels.forEach { brand ->
+                val match = pool.firstOrNull { item ->
+                    val lower = item.title.lowercase()
+                    brand.keywords.any { kw -> lower.contains(kw) }
+                }
+                if (match != null) {
+                    put(brand.id, match)
+                }
+            }
+        }
+    }
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     val uzbekChannels: StateFlow<List<StreamItem>> = _liveChannels
         .map { list ->

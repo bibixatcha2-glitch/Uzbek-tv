@@ -47,7 +47,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -56,6 +58,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.catalog.OscarMovieEntry
 import com.example.data.local.UzStreamDatabase
 import com.example.data.model.MainTab
 import com.example.data.repository.AccountRepository
@@ -64,6 +67,7 @@ import com.example.ui.components.AddPlaylistDialog
 import com.example.ui.components.DirectStreamDialog
 import com.example.ui.components.LinkCardDialog
 import com.example.ui.components.LiquidGlassBottomDock
+import com.example.ui.components.OscarMovieSheet
 import com.example.ui.components.StreamDetailSheet
 import com.example.ui.components.TopUpBalanceDialog
 import com.example.ui.player.VideoPlayerScreen
@@ -142,6 +146,7 @@ private fun UzStreamAppRoot(
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val liveChannels by vm.liveChannels.collectAsStateWithLifecycle()
     val setantaChannels by vm.setantaChannels.collectAsStateWithLifecycle()
+    val brandChannelMatches by vm.brandChannelMatches.collectAsStateWithLifecycle()
     val uzbekChannels by vm.uzbekChannels.collectAsStateWithLifecycle()
     val globalChannels by vm.globalLiveChannels.collectAsStateWithLifecycle()
     val liveCategories by vm.liveCategories.collectAsStateWithLifecycle()
@@ -150,6 +155,8 @@ private fun UzStreamAppRoot(
     val watchHistory by vm.watchHistory.collectAsStateWithLifecycle()
     val playlists by vm.playlists.collectAsStateWithLifecycle()
     val allCatalogItems by vm.allCatalogItems.collectAsStateWithLifecycle()
+
+    var selectedOscarMovie by remember { mutableStateOf<OscarMovieEntry?>(null) }
 
     val profileUiState by profileVm.uiState.collectAsStateWithLifecycle()
     val activeUser by profileVm.activeUser.collectAsStateWithLifecycle()
@@ -233,6 +240,7 @@ private fun UzStreamAppRoot(
                             MainTab.HOME -> HomeScreen(
                                 featuredMovies = vm.featuredMovies,
                                 setantaChannels = setantaChannels,
+                                brandChannelMatches = brandChannelMatches,
                                 uzbekChannels = uzbekChannels,
                                 globalChannels = globalChannels,
                                 totalLiveCount = liveChannels.size,
@@ -242,6 +250,7 @@ private fun UzStreamAppRoot(
                                 isRefreshing = uiState.isRefreshingChannels,
                                 onPlayItem = vm::playItem,
                                 onOpenDetail = vm::openDetail,
+                                onSelectOscarMovie = { selectedOscarMovie = it },
                                 onToggleFavorite = vm::toggleFavorite,
                                 onAddSetantaUrl = { title -> vm.setDirectStreamDialogVisible(true, title) },
                                 onOpenSearch = vm::openSearch,
@@ -253,6 +262,7 @@ private fun UzStreamAppRoot(
                             MainTab.LIVE_TV -> LiveTvScreen(
                                 channels = liveChannels,
                                 setantaChannels = setantaChannels,
+                                brandChannelMatches = brandChannelMatches,
                                 categories = liveCategories,
                                 selectedCategory = uiState.selectedLiveCategory,
                                 favoriteIds = favoriteIds,
@@ -274,6 +284,7 @@ private fun UzStreamAppRoot(
                                 onSelectGenre = vm::selectMovieGenre,
                                 onPlayItem = vm::playItem,
                                 onOpenDetail = vm::openDetail,
+                                onSelectOscarMovie = { selectedOscarMovie = it },
                                 onOpenSearch = vm::openSearch,
                             )
 
@@ -403,6 +414,15 @@ private fun UzStreamAppRoot(
                 cardLabel = cardLabel,
                 onDismiss = { profileVm.setTopUpDialogVisible(false) },
                 onTopUp = profileVm::topUpBalance,
+            )
+        }
+
+        val oscar = selectedOscarMovie
+        if (oscar != null) {
+            OscarMovieSheet(
+                movie = oscar,
+                onDismiss = { selectedOscarMovie = null },
+                onAddDirectUrl = { title -> vm.setDirectStreamDialogVisible(true, title) },
             )
         }
     }

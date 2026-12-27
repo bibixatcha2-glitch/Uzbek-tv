@@ -100,25 +100,34 @@ class UzStreamRepository(
                         val maxItems = when {
                             source.url.endsWith("/index.m3u") -> 2500
                             source.categoryHint == "O‘zbekiston" || source.categoryHint == "O‘zbekcha" -> 500
+                            source.categoryHint == "Rossiya" -> 600
+                            source.url.endsWith("/uk.m3u") || source.url.endsWith("/us.m3u") -> 500
                             source.categoryHint == "Sport" -> 400
                             !source.isBuiltIn -> 1500
-                            else -> 300
+                            else -> 350
                         }
                         val result = runCatching {
                             val req = Request.Builder()
                                 .url(source.url)
-                                .header("User-Agent", "UzStream/1.0 (Android IPTV Player)")
+                                .header("User-Agent", "UzStream/1.1 (Android IPTV Player)")
                                 .build()
                             httpClient.newCall(req).execute().use { response ->
                                 if (!response.isSuccessful) {
                                     error("HTTP ${response.code}")
                                 }
                                 val body = response.body?.string().orEmpty()
+                                val defaultCountry = when {
+                                    source.categoryHint == "O‘zbekiston" -> "UZ"
+                                    source.categoryHint == "Rossiya" -> "RU"
+                                    source.url.endsWith("/uk.m3u") -> "GB"
+                                    source.url.endsWith("/us.m3u") -> "US"
+                                    else -> ""
+                                }
                                 M3uParser.parse(
                                     rawContent = body,
                                     playlistName = source.name,
                                     defaultCategory = source.categoryHint,
-                                    defaultCountry = if (source.categoryHint == "O‘zbekiston") "UZ" else "",
+                                    defaultCountry = defaultCountry,
                                     defaultLanguage = if (source.categoryHint == "O‘zbekcha" || source.categoryHint == "O‘zbekiston") "uzb" else "",
                                     maxItems = maxItems,
                                 )
@@ -137,11 +146,12 @@ class UzStreamRepository(
             val combined = mutableListOf<StreamItem>()
             val seenUrls = HashSet<String>()
 
-            // First prioritize any Setanta Sports channels, then Uzbekistan / Uzbek language, then Sport, then global 2000+
+            // Prioritize Setanta Sports, Uzbekistan / Uzbek language, requested famous channels, then Sport, then global 2000+
             val allParsed = fetchedLists.flatten()
             val sorted = allParsed.sortedWith(
-                compareByDescending<StreamItem> { it.isPinnedSports }
+                compareByDescending<StreamItem> { it.title.contains("setanta", ignoreCase = true) }
                     .thenByDescending { it.countryCode == "UZ" || it.languageCode == "uzb" || it.languageCode == "uz" }
+                    .thenByDescending { it.isPinnedSports }
                     .thenByDescending { it.category == "Sport" }
             )
 

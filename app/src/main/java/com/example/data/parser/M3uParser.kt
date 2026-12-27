@@ -60,6 +60,7 @@ object M3uParser {
                 val title = pendingName?.takeIf { it.isNotBlank() }
                     ?: line.substringAfterLast('/').substringBefore('?').ifBlank { "Jonli kanal" }
                 val isSetanta = title.contains("setanta", ignoreCase = true)
+                val isFamous = isFamousRequestedChannel(title)
                 val group = when {
                     isSetanta -> "Sport"
                     else -> normalizeCategory(pendingGroup ?: defaultCategory)
@@ -110,7 +111,7 @@ object M3uParser {
                         languageCode = if (lang.isBlank() && isUzbek) "uzb" else lang,
                         playlistName = playlistName,
                         isLive = mediaType == MediaType.LIVE_TV,
-                        isPinnedSports = isSetanta,
+                        isPinnedSports = isSetanta || isFamous,
                     )
                 )
 
@@ -154,9 +155,29 @@ object M3uParser {
             raw.contains("entertain", ignoreCase = true) || raw.contains("ko‘ngil", ignoreCase = true) -> "Ko‘ngilochar"
             raw.contains("uzbek", ignoreCase = true) || raw.contains("o‘zbekiston", ignoreCase = true) -> "O‘zbekiston"
             raw.contains("o‘zbekcha", ignoreCase = true) -> "O‘zbekcha"
+            raw.contains("rossiya", ignoreCase = true) || raw.contains("russia", ignoreCase = true) -> "Rossiya"
             raw.contains("custom", ignoreCase = true) || raw.contains("shaxsiy", ignoreCase = true) -> "Shaxsiy"
             else -> "Umumiy"
         }
+    }
+
+    private val famousChannelKeywords = listOf(
+        "setanta",
+        "russia 1", "russia-1", "rossiya 1", "россия 1", "россия-1",
+        "russia 24", "russia-24", "rossiya 24", "россия 24", "россия-24",
+        "perviy", "pervy", "channel one", "первый канал", "1tv",
+        "discovery",
+        "cnn",
+        "bbc",
+        "formula 1", "formula1", "f1 tv", "sky sports f1",
+        "wec", "le mans",
+        "hbo",
+        "netflix",
+    )
+
+    fun isFamousRequestedChannel(title: String): Boolean {
+        val lower = title.lowercase()
+        return famousChannelKeywords.any { lower.contains(it) }
     }
 
     private fun sha1Short(input: String): String {

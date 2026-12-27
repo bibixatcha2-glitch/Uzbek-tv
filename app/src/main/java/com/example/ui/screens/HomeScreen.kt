@@ -58,11 +58,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.data.catalog.OscarMovieEntry
 import com.example.data.model.StreamItem
 import com.example.data.model.WatchProgressInfo
 import com.example.ui.components.LiveChannelCard
 import com.example.ui.components.LivePulseBadge
 import com.example.ui.components.MovieBackdropCard
+import com.example.ui.components.OscarTopMoviesRow
+import com.example.ui.components.PopularGlobalBrandsRow
 import com.example.ui.components.QualityBadge
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.SetantaSportsSpotlight
@@ -78,6 +81,7 @@ import com.example.ui.theme.UzTurquoise
 fun HomeScreen(
     featuredMovies: List<StreamItem>,
     setantaChannels: List<StreamItem>,
+    brandChannelMatches: Map<String, StreamItem>,
     uzbekChannels: List<StreamItem>,
     globalChannels: List<StreamItem>,
     totalLiveCount: Int,
@@ -87,6 +91,7 @@ fun HomeScreen(
     isRefreshing: Boolean,
     onPlayItem: (StreamItem) -> Unit,
     onOpenDetail: (StreamItem) -> Unit,
+    onSelectOscarMovie: (OscarMovieEntry) -> Unit,
     onToggleFavorite: (StreamItem) -> Unit,
     onAddSetantaUrl: (String) -> Unit,
     onOpenSearch: () -> Unit,
@@ -357,6 +362,22 @@ fun HomeScreen(
             )
         }
 
+        // Mashhur jahon kanallari va platformalar (Russia 1/24, Perviy, Discovery, CNN, BBC, F1, WEC, HBO Max, Netflix)
+        item(key = "section_global_brands") {
+            Spacer(Modifier.height(22.dp))
+            SectionHeader(
+                title = "Mashhur kanallar va platformalar",
+                actionLabel = "Barchasi",
+                onActionClick = onSeeAllLive,
+            )
+            Spacer(Modifier.height(10.dp))
+            PopularGlobalBrandsRow(
+                matchedStreams = brandChannelMatches,
+                onPlayStream = onPlayItem,
+                onAddChannelUrl = onAddSetantaUrl,
+            )
+        }
+
         // Continue Watching Carousel
         if (watchHistory.isNotEmpty()) {
             item(key = "section_continue") {
@@ -455,6 +476,20 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        // Oskar g‘oliblari va TOP kinolar (O‘zbekcha qidiruv + M3U8)
+        item(key = "section_oscar_movies") {
+            Spacer(Modifier.height(26.dp))
+            SectionHeader(
+                title = "Oskar g‘oliblari (O‘zbekcha)",
+                actionLabel = "Kinolar",
+                onActionClick = onSeeAllMovies,
+            )
+            Spacer(Modifier.height(10.dp))
+            OscarTopMoviesRow(
+                onSelectMovie = onSelectOscarMovie,
+            )
         }
 
         // Featured Cinema (Open Movies)

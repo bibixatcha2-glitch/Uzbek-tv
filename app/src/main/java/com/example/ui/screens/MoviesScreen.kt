@@ -48,9 +48,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.catalog.FeaturedGlobalCatalog
+import com.example.data.catalog.OscarMovieEntry
 import com.example.data.model.StreamItem
 import com.example.ui.components.LivePulseBadge
 import com.example.ui.components.MovieBackdropCard
+import com.example.ui.components.OscarMoviePosterCard
 import com.example.ui.components.QualityBadge
 import com.example.ui.components.StreamPosterArtwork
 import com.example.ui.theme.CinemaCrimson
@@ -70,6 +73,7 @@ fun MoviesScreen(
     onSelectGenre: (String) -> Unit,
     onPlayItem: (StreamItem) -> Unit,
     onOpenDetail: (StreamItem) -> Unit,
+    onSelectOscarMovie: (OscarMovieEntry) -> Unit,
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -106,7 +110,7 @@ fun MoviesScreen(
                         color = TextPrimary,
                     )
                     Text(
-                        text = "Ochiq litsenziyali HD filmlar va 24/7 kino kanallar",
+                        text = "Oskar g‘oliblari (O‘zbekcha) va darhol ochiq HD filmlar",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary,
                     )
@@ -250,10 +254,42 @@ fun MoviesScreen(
             }
         }
 
+        item(key = "oscar_section_header") {
+            Spacer(Modifier.height(22.dp))
+            Text(
+                text = "Oskar g‘oliblari va TOP kinolar (O‘zbekcha)",
+                style = MaterialTheme.typography.headlineMedium,
+                color = TextPrimary,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            Text(
+                text = "Bosib ITV.uz / TVCOM.uz da o‘zbek tilida qidiring yoki M3U8/MP4 havola ulang",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+            )
+            Spacer(Modifier.height(10.dp))
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(
+                    items = FeaturedGlobalCatalog.oscarTopMovies,
+                    key = { "oscar_tab_${it.id}" },
+                ) { oscarMovie ->
+                    OscarMoviePosterCard(
+                        movie = oscarMovie,
+                        onClick = { onSelectOscarMovie(oscarMovie) },
+                        modifier = Modifier.width(248.dp),
+                    )
+                }
+            }
+        }
+
         item(key = "catalog_header") {
             Spacer(Modifier.height(22.dp))
             Text(
-                text = "Kino to‘plami",
+                text = "Darhol ko‘rish (Ochiq HD filmlar)",
                 style = MaterialTheme.typography.headlineMedium,
                 color = TextPrimary,
                 modifier = Modifier.padding(horizontal = 16.dp),

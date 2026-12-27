@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.StreamItem
 import com.example.ui.components.LiveChannelCard
+import com.example.ui.components.PopularGlobalBrandsRow
 import com.example.ui.components.SetantaSportsSpotlight
 import com.example.ui.theme.CinemaCrimson
 import com.example.ui.theme.CinemaGold
@@ -65,6 +66,7 @@ import com.example.ui.theme.UzTurquoise
 fun LiveTvScreen(
     channels: List<StreamItem>,
     setantaChannels: List<StreamItem>,
+    brandChannelMatches: Map<String, StreamItem>,
     categories: List<String>,
     selectedCategory: String,
     favoriteIds: Set<String>,
@@ -273,6 +275,24 @@ fun LiveTvScreen(
                     }
                 }
 
+                if (selectedCategory in setOf("Barchasi", "Sport", "Rossiya", "Yangiliklar", "Hujjatli")) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "live_brands_header") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Mashhur jahon kanallari va platformalar",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary,
+                            )
+                            PopularGlobalBrandsRow(
+                                matchedStreams = brandChannelMatches,
+                                onPlayStream = onPlayItem,
+                                onAddChannelUrl = onAddSetantaUrl,
+                                modifier = Modifier.padding(horizontal = 0.dp),
+                            )
+                        }
+                    }
+                }
+
                 items(
                     items = filtered,
                     key = { it.id },
@@ -294,7 +314,7 @@ fun LiveTvScreen(
                         modifier = Modifier.padding(top = 8.dp),
                     ) {
                         Text(
-                            text = "Eslatma: Ochiq telekanallar iptv-org xalqaro katalogidan olinadi. Setanta Sports 1 va 2 pullik rasmiy kanallar bo‘lib, ularni rasmiy ilova yoki shaxsiy M3U8 havola orqali ochishingiz mumkin.",
+                            text = "Eslatma: Ochiq telekanallar (jumladan Rossiya, UK, AQSh, yangiliklar va hujjatli) iptv-org katalogidan olinadi. Setanta Sports 1/2, Discovery, Formula 1, WEC, HBO Max va Netflix pullik rasmiy xizmatlar bo‘lib, ularni rasmiy sayt/ilova yoki shaxsiy qonuniy M3U8 havola orqali ochishingiz mumkin.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextMuted,
                             modifier = Modifier.padding(14.dp),
