@@ -1,0 +1,6 @@
+{
+  "name": "UzStream",
+  "description": "Watch popular Uzbekistan and global live TV channels, M3U IPTV playlists, and open-license HD movies in one sleek cinema app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
