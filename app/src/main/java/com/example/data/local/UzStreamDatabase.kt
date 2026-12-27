@@ -113,12 +113,20 @@ interface UzStreamDao {
 }
 
 @Database(
-    entities = [FavoriteEntity::class, WatchHistoryEntity::class, PlaylistEntity::class],
-    version = 1,
+    entities = [
+        FavoriteEntity::class,
+        WatchHistoryEntity::class,
+        PlaylistEntity::class,
+        UserAccountEntity::class,
+        SessionEntity::class,
+        WalletTransactionEntity::class,
+    ],
+    version = 2,
     exportSchema = false,
 )
 abstract class UzStreamDatabase : RoomDatabase() {
     abstract fun dao(): UzStreamDao
+    abstract fun accountDao(): AccountDao
 
     companion object {
         @Volatile
@@ -130,7 +138,10 @@ abstract class UzStreamDatabase : RoomDatabase() {
                     context.applicationContext,
                     UzStreamDatabase::class.java,
                     "uzstream_local.db",
-                ).build().also { instance = it }
+                )
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { instance = it }
             }
         }
     }

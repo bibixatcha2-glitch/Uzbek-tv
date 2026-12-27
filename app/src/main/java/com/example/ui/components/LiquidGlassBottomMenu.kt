@@ -40,12 +40,14 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
@@ -91,6 +93,7 @@ private fun MainTab.glassIcon(selected: Boolean): ImageVector = when (this) {
     MainTab.LIVE_TV -> if (selected) Icons.Rounded.LiveTv else Icons.Outlined.LiveTv
     MainTab.MOVIES -> if (selected) Icons.Rounded.Movie else Icons.Outlined.Movie
     MainTab.LIBRARY -> if (selected) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder
+    MainTab.PROFILE -> if (selected) Icons.Rounded.Person else Icons.Outlined.PersonOutline
 }
 
 private fun MainTab.accentColor(): Color = when (this) {
@@ -98,6 +101,7 @@ private fun MainTab.accentColor(): Color = when (this) {
     MainTab.LIVE_TV -> UzTurquoise
     MainTab.MOVIES -> CinemaGold
     MainTab.LIBRARY -> LiveTeal
+    MainTab.PROFILE -> CinemaGold
 }
 
 @Composable
@@ -410,9 +414,10 @@ private fun LiquidGlassNavCapsule(
                         Text(
                             text = when (tab) {
                                 MainTab.HOME -> "Asosiy"
-                                MainTab.LIVE_TV -> "Jonli TV"
-                                MainTab.MOVIES -> "Kinolar"
+                                MainTab.LIVE_TV -> "TV"
+                                MainTab.MOVIES -> "Kino"
                                 MainTab.LIBRARY -> "Ro‘yxat"
+                                MainTab.PROFILE -> "Profil"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 10.sp,

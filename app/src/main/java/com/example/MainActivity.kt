@@ -29,15 +29,14 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -59,24 +58,28 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.local.UzStreamDatabase
 import com.example.data.model.MainTab
+import com.example.data.repository.AccountRepository
 import com.example.data.repository.UzStreamRepository
 import com.example.ui.components.AddPlaylistDialog
 import com.example.ui.components.DirectStreamDialog
+import com.example.ui.components.LinkCardDialog
 import com.example.ui.components.LiquidGlassBottomDock
 import com.example.ui.components.StreamDetailSheet
+import com.example.ui.components.TopUpBalanceDialog
 import com.example.ui.player.VideoPlayerScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.LiveTvScreen
 import com.example.ui.screens.MoviesScreen
+import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.theme.CinemaCrimson
 import com.example.ui.theme.ObsidianBg
-import com.example.ui.theme.ObsidianCard
 import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.UzStreamTheme
+import com.example.ui.viewmodel.ProfileViewModel
 import com.example.ui.viewmodel.UzStreamViewModel
 
 class MainActivity : ComponentActivity() {
@@ -90,13 +93,17 @@ class MainActivity : ComponentActivity() {
 
         val db = UzStreamDatabase.getInstance(applicationContext)
         val repository = UzStreamRepository(db.dao())
+        val accountRepository = AccountRepository(db.accountDao())
 
         setContent {
             UzStreamTheme {
                 val vm: UzStreamViewModel = viewModel(
                     factory = UzStreamViewModel.Factory(repository)
                 )
-                UzStreamAppRoot(vm)
+                val profileVm: ProfileViewModel = viewModel(
+                    factory = ProfileViewModel.Factory(accountRepository)
+                )
+                UzStreamAppRoot(vm, profileVm)
             }
         }
     }
@@ -124,10 +131,14 @@ private fun MainTab.icon(selected: Boolean): ImageVector = when (this) {
     MainTab.LIVE_TV -> if (selected) Icons.Rounded.LiveTv else Icons.Outlined.LiveTv
     MainTab.MOVIES -> if (selected) Icons.Rounded.Movie else Icons.Outlined.Movie
     MainTab.LIBRARY -> if (selected) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder
+    MainTab.PROFILE -> if (selected) Icons.Rounded.Person else Icons.Outlined.PersonOutline
 }
 
 @Composable
-private fun UzStreamAppRoot(vm: UzStreamViewModel) {
+private fun UzStreamAppRoot(
+    vm: UzStreamViewModel,
+    profileVm: ProfileViewModel,
+) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val liveChannels by vm.liveChannels.collectAsStateWithLifecycle()
     val setantaChannels by vm.setantaChannels.collectAsStateWithLifecycle()
@@ -140,10 +151,20 @@ private fun UzStreamAppRoot(vm: UzStreamViewModel) {
     val playlists by vm.playlists.collectAsStateWithLifecycle()
     val allCatalogItems by vm.allCatalogItems.collectAsStateWithLifecycle()
 
+    val profileUiState by profileVm.uiState.collectAsStateWithLifecycle()
+    val activeUser by profileVm.activeUser.collectAsStateWithLifecycle()
+    val transactions by profileVm.transactions.collectAsStateWithLifecycle()
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(vm) {
         vm.events.collect { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    LaunchedEffect(profileVm) {
+        profileVm.events.collect { message ->
             snackbarHostState.showSnackbar(message)
         }
     }
@@ -268,6 +289,21 @@ private fun UzStreamAppRoot(vm: UzStreamViewModel) {
                                 onOpenDirectStream = { vm.setDirectStreamDialogVisible(true) },
                                 onClearHistory = vm::clearWatchHistory,
                             )
+
+                            MainTab.PROFILE -> ProfileScreen(
+                                user = activeUser,
+                                transactions = transactions,
+                                uiState = profileUiState,
+                                onSetAuthMode = profileVm::setAuthMode,
+                                onRegister = profileVm::register,
+                                onLogin = profileVm::login,
+                                onLogout = profileVm::logout,
+                                onOpenLinkCard = { profileVm.setLinkCardDialogVisible(true) },
+                                onUnlinkCard = profileVm::unlinkCard,
+                                onOpenTopUp = { profileVm.setTopUpDialogVisible(true) },
+                                onPurchasePlan = profileVm::purchasePlan,
+                                onRedeemPromo = profileVm::redeemPromo,
+                            )
                         }
                     }
                 }
@@ -351,6 +387,22 @@ private fun UzStreamAppRoot(vm: UzStreamViewModel) {
                 initialTitle = uiState.directStreamPresetTitle,
                 onDismiss = { vm.setDirectStreamDialogVisible(false) },
                 onPlay = vm::playDirectUrl,
+            )
+        }
+
+        if (profileUiState.showLinkCardDialog) {
+            LinkCardDialog(
+                onDismiss = { profileVm.setLinkCardDialogVisible(false) },
+                onLink = profileVm::linkCard,
+            )
+        }
+
+        if (profileUiState.showTopUpDialog) {
+            val cardLabel = "${activeUser?.linkedCardBrand ?: "Karta"} •••• ${activeUser?.linkedCardLast4 ?: "----"}"
+            TopUpBalanceDialog(
+                cardLabel = cardLabel,
+                onDismiss = { profileVm.setTopUpDialogVisible(false) },
+                onTopUp = profileVm::topUpBalance,
             )
         }
     }

@@ -12,6 +12,7 @@ enum class MainTab(val label: String) {
     LIVE_TV("Jonli TV"),
     MOVIES("Kinolar"),
     LIBRARY("Ro‘yxatim"),
+    PROFILE("Profil"),
 }
 
 @Immutable
